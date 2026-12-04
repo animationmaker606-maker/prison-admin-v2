@@ -1,0 +1,14 @@
+{
+  "name": "PrisonAdminV2",
+  "tree": {
+    "$className": "DataModel",
+    "ServerScriptService": {
+      "PrisonAdminServer": { "$path": "server" }
+    },
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "PrisonAdmin": { "$path": "src" }
+      }
+    }
+  }
+}
