@@ -23,6 +23,10 @@ local CONFIG = {
 	allowCreator = true,
 	-- Studio only: treat every test player as admin. Keep false when not testing.
 	studioEveryoneIsAdmin = false,
+	-- Tanpa Script server: Infinite Jump lokal tetap jalan di game yang sudah
+	-- dipublish, hanya untuk pemilik game atau UserId di adminUserIds.
+	-- Pemeriksaan ini ada di client, jadi hanya cocok untuk efek lokal.
+	standaloneMode = true,
 
 	teams = { "Guards", "Inmates", "Testers" },
 	items = { "TestKeycard", "TestFlashlight" },
@@ -959,8 +963,26 @@ local function startClient()
 		return state ~= nil and state.isAdmin == true
 	end
 
-	local function localTestMode()
-		return serverStatus == "tidak terpasang" and RunService:IsStudio()
+	local function localMode()
+		if serverStatus ~= "tidak terpasang" then
+			return false
+		end
+		if RunService:IsStudio() then
+			return true
+		end
+		if not CONFIG.standaloneMode then
+			return false
+		end
+		local id = player.UserId
+		if game.CreatorType == Enum.CreatorType.User and game.CreatorId == id then
+			return true
+		end
+		for _, adminId in ipairs(CONFIG.adminUserIds) do
+			if adminId == id then
+				return true
+			end
+		end
+		return false
 	end
 
 	local function toggleJump()
@@ -970,11 +992,11 @@ local function startClient()
 			else
 				notify("Tidak diizinkan: kamu bukan admin.", true)
 			end
-		elseif localTestMode() then
+		elseif localMode() then
 			movement:setEnabled(not movement.enabled)
 			render()
 		else
-			notify("Fitur belum tersedia tanpa Script server.", true)
+			notify("Belum tersedia: akunmu bukan pemilik/admin untuk mode lokal, atau standaloneMode mati.", true)
 		end
 	end
 
@@ -994,8 +1016,8 @@ local function startClient()
 		local permission = "belum diketahui"
 		if state then
 			permission = state.isAdmin and "admin" or "bukan admin"
-		elseif localTestMode() then
-			permission = "mode uji lokal Studio"
+		elseif localMode() then
+			permission = "mode lokal (tanpa server)"
 		end
 		local team = player.Team and player.Team.Name or "Tidak ada"
 		local jumpText = movement.enabled and "Infinite Jump: ON" or "Infinite Jump: OFF"
