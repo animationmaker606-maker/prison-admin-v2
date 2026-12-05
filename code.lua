@@ -4,6 +4,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Teams = game:GetService("Teams")
+local TweenService = game:GetService("TweenService")
 
 local LocalPlayer = Players.LocalPlayer
 local Camera = Workspace.CurrentCamera
@@ -255,8 +256,8 @@ local noclipConn = nil
 addToggle(MovePage, "Tembus Dinding (Noclip)", function(state)
     if state then
         noclipConn = RunService.Stepped:Connect(function()
-            local char = LocalPlayer.Character
-                                if char then
+                                local char = LocalPlayer.Character
+            if char then
                 for _, part in ipairs(char:GetDescendants()) do
                     if part:IsA("BasePart") and part.CanCollide then
                         part.CanCollide = false
@@ -347,7 +348,7 @@ end)
 addStepper(MovePage, "Kecepatan Lari", walkSpeed, 10, 16, 250, function(v) walkSpeed = v end)
 
 -- ==========================================
--- TAB 2: TELEPORT, MOBIL & BAWA PLAYER PAKAI MOBIL
+-- TAB 2: TELEPORT & TWEEN MOBIL / AUTO SPAWN
 -- ==========================================
 local PlayerInput = Instance.new("TextBox", TeleportPage)
 PlayerInput.BackgroundColor3 = Color3.fromRGB(26, 29, 38)
@@ -379,6 +380,73 @@ local function resolveTargetPlayer()
     return nil
 end
 
+-- Fungsi Tween halus untuk memindahkan model mobil
+local function tweenCarModel(carModel, targetCFrame, speedStudsPerSec)
+    local currentPivot = carModel:GetPivot()
+    local distance = (currentPivot.Position - targetCFrame.Position).Magnitude
+    local duration = math.clamp(distance / (speedStudsPerSec or 180), 0.15, 2.5)
+
+    local cfVal = Instance.new("CFrameValue")
+    cfVal.Value = currentPivot
+
+    local conn = cfVal:GetPropertyChangedSignal("Value"):Connect(function()
+        if carModel and carModel.Parent then
+            carModel:PivotTo(cfVal.Value)
+        end
+    end)
+
+    local tween = TweenService:Create(cfVal, TweenInfo.new(duration, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), {Value = targetCFrame})
+    tween:Play()
+    tween.Completed:Wait()
+    conn:Disconnect()
+    cfVal:Destroy()
+end
+
+-- Fungsi mencari mobil kosong atau auto-spawn mobil baru
+local function getOrSpawnCar()
+    local function findEmptyCar()
+        for _, obj in ipairs(Workspace:GetDescendants()) do
+            if obj:IsA("VehicleSeat") and not obj.Occupant then
+                local model = obj:FindFirstAncestorOfClass("Model")
+                if model then
+                    for _, s in ipairs(model:GetDescendants()) do
+                        if s:IsA("Seat") and not s:IsA("VehicleSeat") and not s.Occupant then
+                            return model, obj, s
+                        end
+                    end
+                end
+            end
+        end
+        return nil, nil, nil
+    end
+
+    local car, driver, pass = findEmptyCar()
+    if car then return car, driver, pass end
+
+    -- Jika tidak ada mobil kosong, cari spawner mobil dan aktifkan otomatis
+    local myHRP = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+    if myHRP then
+        for _, obj in ipairs(Workspace:GetDescendants()) do
+            if obj:IsA("ProximityPrompt") or obj:IsA("ClickDetector") then
+                local label = (obj:IsA("ProximityPrompt") and (obj.ObjectText .. " " .. obj.ActionText) or obj.Parent.Name):lower()
+                if label:find("car") or label:find("vehicle") or label:find("spawn") or label:find("mobil") then
+                    local part = obj.Parent:IsA("BasePart") and obj.Parent or obj.Parent:FindFirstChildWhichIsA("BasePart")
+                    if part then
+                        myHRP.CFrame = part.CFrame + Vector3.new(0, 3, 0)
+                        task.wait(0.2)
+                        if obj:IsA("ProximityPrompt") and fireproximityprompt then fireproximityprompt(obj) end
+                        if obj:IsA("ClickDetector") and fireclickdetector then fireclickdetector(obj) end
+                        task.wait(0.8)
+                        car, driver, pass = findEmptyCar()
+                        if car then return car, driver, pass end
+                    end
+                end
+            end
+        end
+    end
+    return nil, nil, nil
+end
+
 addButton(TeleportPage, "Teleport ke Player (Sesuai Input)", Color3.fromRGB(55, 115, 230), function()
     local target = resolveTargetPlayer()
     local targetHRP = target and target.Character and target.Character:FindFirstChild("HumanoidRootPart")
@@ -402,29 +470,16 @@ addButton(TeleportPage, "Teleport ke Player Random", Color3.fromRGB(45, 165, 120
     end
 end)
 
-addButton(TeleportPage, "Teleport Mobil Terdekat ke Sini", Color3.fromRGB(215, 125, 45), function()
+addButton(TeleportPage, "Tween / Ambil Mobil ke Sini", Color3.fromRGB(215, 125, 45), function()
     local myHRP = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
     if not myHRP then return end
-
-    local nearestSeat, shortestDist = nil, math.huge
-    for _, obj in ipairs(Workspace:GetDescendants()) do
-        if obj:IsA("VehicleSeat") and not obj.Occupant then
-            local dist = (obj.Position - myHRP.Position).Magnitude
-            if dist < shortestDist then
-                shortestDist = dist
-                nearestSeat = obj
-            end
-        end
-    end
-
-    if nearestSeat then
-        local carModel = nearestSeat:FindFirstAncestorOfClass("Model")
-        local targetCFrame = myHRP.CFrame * CFrame.new(0, 3, -10)
-        if carModel then carModel:PivotTo(targetCFrame) else nearestSeat.CFrame = targetCFrame end
+    local car = getOrSpawnCar()
+    if car then
+        tweenCarModel(car, myHRP.CFrame * CFrame.new(0, 3, -10), 220)
     end
 end)
 
-addButton(TeleportPage, "Bawa Player ke Sini (Pakai Mobil)", Color3.fromRGB(165, 65, 195), function()
+addButton(TeleportPage, "Tween Mobil -> Jemput Target -> Kembali", Color3.fromRGB(165, 65, 195), function()
     local targetPlr = resolveTargetPlayer()
     local myChar = LocalPlayer.Character
     local myHRP = myChar and myChar:FindFirstChild("HumanoidRootPart")
@@ -434,42 +489,28 @@ addButton(TeleportPage, "Bawa Player ke Sini (Pakai Mobil)", Color3.fromRGB(165,
     if not (myHRP and myHum and targetHRP) then return end
 
     local originCFrame = myHRP.CFrame
-    local selectedCar, driverSeat, passengerSeat = nil, nil, nil
-
-    for _, obj in ipairs(Workspace:GetDescendants()) do
-        if obj:IsA("VehicleSeat") and not obj.Occupant then
-            local model = obj:FindFirstAncestorOfClass("Model")
-            if model then
-                for _, s in ipairs(model:GetDescendants()) do
-                    if s:IsA("Seat") and not s:IsA("VehicleSeat") and not s.Occupant then
-                        selectedCar = model
-                        driverSeat = obj
-                        passengerSeat = s
-                        break
-                    end
-                end
-            end
-            if selectedCar then break end
-        end
-    end
-
+    local selectedCar, driverSeat, passengerSeat = getOrSpawnCar()
     if not (selectedCar and driverSeat and passengerSeat) then return end
 
+    -- 1. Duduk di kursi pengemudi
     myHRP.CFrame = driverSeat.CFrame + Vector3.new(0, 2, 0)
     task.wait(0.2)
-    driverSeat:Sit(myHum)
-    task.wait(0.3)
+            driverSeat:Sit(myHum)
+    task.wait(0.25)
 
+    -- 2. Tween mobil ke dekat target dan tunggu target masuk ke kursi penumpang
     local startTime = tick()
-    while tick() - startTime < 2.5 do
+    while tick() - startTime < 4.0 do
         if passengerSeat.Occupant or not targetHRP or not targetHRP.Parent then break end
         local offset = selectedCar:GetPivot():ToObjectSpace(passengerSeat.CFrame)
-        selectedCar:PivotTo(targetHRP.CFrame * offset:Inverse())
-        task.wait(0.05)
+        local goalCFrame = targetHRP.CFrame * offset:Inverse()
+        tweenCarModel(selectedCar, goalCFrame, 240)
+        task.wait(0.1)
     end
 
+    -- 3. Tween mobil kembali ke titik asal setelah target masuk
     task.wait(0.2)
-    selectedCar:PivotTo(originCFrame * CFrame.new(0, 3, 0))
+    tweenCarModel(selectedCar, originCFrame * CFrame.new(0, 3, 0), 220)
 end)
 
 -- ==========================================
@@ -502,7 +543,7 @@ local function bringSpecificItem(targetObj)
                 firetouchinterest(myHRP, handle, 1)
             end
         end
-            elseif targetObj:IsA("ProximityPrompt") or targetObj:IsA("ClickDetector") then
+    elseif targetObj:IsA("ProximityPrompt") or targetObj:IsA("ClickDetector") then
         local parentPart = targetObj.Parent:IsA("BasePart") and targetObj.Parent or targetObj.Parent:FindFirstChildWhichIsA("BasePart")
         if parentPart then
             local oldCFrame = myHRP.CFrame
@@ -575,13 +616,18 @@ addButton(ItemPage, "Scan Seluruh Map & Storage", Color3.fromRGB(120, 70, 210), 
 ItemSearchBox:GetPropertyChangedSignal("Text"):Connect(refreshItemList)
 
 -- ==========================================
--- TAB 4: PILIH TIM OTOMATIS (KECUALI GUARD)
+-- TAB 4: PILIH TIM (REMOTE / SPAWN / VOID KHUSUS CRIMINAL)
 -- ==========================================
-local function switchTeamRoutine(targetTeamName)
-    for _, t in ipairs(Teams:GetTeams()) do
-        if t.Name:lower():find(targetTeamName:lower()) then
-            LocalPlayer.Team = t
-            break
+local function switchTeamRoutine(targetTeamObjOrName)
+    local targetName = typeof(targetTeamObjOrName) == "Instance" and targetTeamObjOrName.Name or tostring(targetTeamObjOrName)
+    local targetTeamObj = typeof(targetTeamObjOrName) == "Instance" and targetTeamObjOrName or nil
+
+    if not targetTeamObj then
+        for _, t in ipairs(Teams:GetTeams()) do
+            if t.Name:lower():find(targetName:lower()) then
+                targetTeamObj = t
+                break
+            end
         end
     end
 
@@ -589,8 +635,10 @@ local function switchTeamRoutine(targetTeamName)
     local hrp = char and char:FindFirstChild("HumanoidRootPart")
     local hum = char and char:FindFirstChildOfClass("Humanoid")
 
-    if hrp and hum then
-        if targetTeamName:lower():find("criminal") then
+    -- KHUSUS CRIMINAL: Keluar area menuju zona kriminal & void/respawn
+    if targetName:lower():find("criminal") then
+        if targetTeamObj then LocalPlayer.Team = targetTeamObj end
+        if hrp and hum then
             local crimPad = nil
             for _, obj in ipairs(Workspace:GetDescendants()) do
                 if obj:IsA("BasePart") and (obj.Name:lower():find("criminal") or obj.Name:lower():find("crim")) then
@@ -601,15 +649,48 @@ local function switchTeamRoutine(targetTeamName)
             hrp.CFrame = crimPad and (crimPad.CFrame + Vector3.new(0, 4, 0)) or (hrp.CFrame + Vector3.new(1500, 50, 1500))
             task.wait(0.8)
             hum.Health = 0
-        elseif targetTeamName:lower():find("inmate") then
-            for _, obj in ipairs(Workspace:GetDescendants()) do
-                if obj:IsA("SpawnLocation") and (obj.Name:lower():find("inmate") or obj.Name:lower():find("prison")) then
-                    hrp.CFrame = obj.CFrame + Vector3.new(0, 4, 0)
-                    task.wait(0.5)
+        end
+        return
+    end
+
+    -- SELAIN CRIMINAL (INMATES, DLL): Tanpa Void / Tanpa Bundir
+    for _, remote in ipairs(ReplicatedStorage:GetDescendants()) do
+        if remote:IsA("RemoteEvent") or remote:IsA("RemoteFunction") then
+            local rName = remote.Name:lower()
+            if rName:find("team") or rName:find("role") or rName:find("job") or rName:find("faction") then
+                pcall(function()
+                    if remote:IsA("RemoteEvent") then
+                        if targetTeamObj then remote:FireServer(targetTeamObj) end
+                        remote:FireServer(targetName)
+                        if targetTeamObj then remote:FireServer(targetTeamObj.TeamColor) end
+                    else
+                        if targetTeamObj then remote:InvokeServer(targetTeamObj) end
+                        remote:InvokeServer(targetName)
+                    end
+                end)
+            end
+        end
+    end
+
+    if targetTeamObj then
+        LocalPlayer.Team = targetTeamObj
+        LocalPlayer.TeamColor = targetTeamObj.TeamColor
+    end
+
+    if hrp then
+        for _, obj in ipairs(Workspace:GetDescendants()) do
+            if obj:IsA("SpawnLocation") or obj:IsA("BasePart") then
+                local isMatchingSpawn = (obj:IsA("SpawnLocation") and targetTeamObj and obj.TeamColor == targetTeamObj.TeamColor)
+                local isMatchingName = obj.Name:lower():find(targetName:lower())
+                if isMatchingSpawn or isMatchingName then
+                    hrp.CFrame = obj.CFrame + Vector3.new(0, 3.5, 0)
+                    if firetouchinterest then
+                        firetouchinterest(hrp, obj, 0)
+                        firetouchinterest(hrp, obj, 1)
+                    end
                     break
                 end
             end
-            hum.Health = 0
         end
     end
 end
@@ -624,13 +705,13 @@ local function buildTeamButtons()
         for _, t in ipairs(availableTeams) do
             if not t.Name:lower():find("guard") then
                 addButton(TeamPage, "Pilih Tim: " .. t.Name, t.TeamColor.Color, function()
-                    switchTeamRoutine(t.Name)
+                    switchTeamRoutine(t)
                 end)
             end
         end
     else
         addButton(TeamPage, "Jadi Criminals (Auto Keluar & Respawn)", Color3.fromRGB(200, 60, 60), function() switchTeamRoutine("Criminal") end)
-        addButton(TeamPage, "Jadi Inmates (Auto Respawn)", Color3.fromRGB(220, 125, 40), function() switchTeamRoutine("Inmate") end)
+        addButton(TeamPage, "Jadi Inmates (Tanpa Void/Bundir)", Color3.fromRGB(220, 125, 40), function() switchTeamRoutine("Inmate") end)
     end
 end
 
