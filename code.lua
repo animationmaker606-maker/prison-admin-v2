@@ -8,28 +8,25 @@ local Teams = game:GetService("Teams")
 local LocalPlayer = Players.LocalPlayer
 local Camera = Workspace.CurrentCamera
 
--- Menghapus UI lama jika skrip dijalankan ulang
 if game:GetService("CoreGui"):FindFirstChild("ModernMenu16x9") then
     game:GetService("CoreGui"):FindFirstChild("ModernMenu16x9"):Destroy()
 end
 
 -- ==========================================
--- 1. INISIALISASI SCREEN GUI & IKON MENGAMBANG
+-- 1. SCREEN GUI & IKON MENGAMBANG
 -- ==========================================
 local ScreenGui = Instance.new("ScreenGui")
 ScreenGui.Name = "ModernMenu16x9"
 ScreenGui.ResetOnSpawn = false
-ScreenGui.Parent = game:GetService("CoreGui") -- Ubah ke LocalPlayer:WaitForChild("PlayerGui") untuk Roblox Studio
+ScreenGui.Parent = game:GetService("CoreGui")
 
-local IconButton = Instance.new("ImageButton")
+local IconButton = Instance.new("ImageButton", ScreenGui)
 IconButton.Name = "ToggleIcon"
-IconButton.Parent = ScreenGui
 IconButton.BackgroundColor3 = Color3.fromRGB(22, 24, 30)
 IconButton.Position = UDim2.new(0.04, 0, 0.2, 0)
 IconButton.Size = UDim2.new(0, 50, 0, 50)
 IconButton.Image = "rbxassetid://6031094678"
 IconButton.Draggable = true
-
 Instance.new("UICorner", IconButton).CornerRadius = UDim.new(1, 0)
 local IconStroke = Instance.new("UIStroke", IconButton)
 IconStroke.Color = Color3.fromRGB(70, 130, 255)
@@ -38,34 +35,28 @@ IconStroke.Thickness = 2
 -- ==========================================
 -- 2. JENDELA MENU UTAMA (RASIO 16:9)
 -- ==========================================
-local MenuFrame = Instance.new("Frame")
+local MenuFrame = Instance.new("Frame", ScreenGui)
 MenuFrame.Name = "MainMenu"
-MenuFrame.Parent = ScreenGui
 MenuFrame.BackgroundColor3 = Color3.fromRGB(18, 20, 26)
 MenuFrame.Position = UDim2.new(0.22, 0, 0.22, 0)
-MenuFrame.Size = UDim2.new(0, 528, 0, 297) -- 528 x 297 = Rasio tepat 16:9
+MenuFrame.Size = UDim2.new(0, 528, 0, 297)
 MenuFrame.Visible = false
 MenuFrame.Active = true
 MenuFrame.Draggable = true
 
-local AspectRatio = Instance.new("UIAspectRatioConstraint")
+local AspectRatio = Instance.new("UIAspectRatioConstraint", MenuFrame)
 AspectRatio.AspectRatio = 16 / 9
-AspectRatio.Parent = MenuFrame
-
 Instance.new("UICorner", MenuFrame).CornerRadius = UDim.new(0, 12)
 local MenuStroke = Instance.new("UIStroke", MenuFrame)
 MenuStroke.Color = Color3.fromRGB(45, 50, 65)
 MenuStroke.Thickness = 1.5
 
--- Header / Top Bar
-local TopBar = Instance.new("Frame")
-TopBar.Parent = MenuFrame
+local TopBar = Instance.new("Frame", MenuFrame)
 TopBar.BackgroundColor3 = Color3.fromRGB(24, 27, 35)
 TopBar.Size = UDim2.new(1, 0, 0, 36)
 Instance.new("UICorner", TopBar).CornerRadius = UDim.new(0, 12)
 
-local Title = Instance.new("TextLabel")
-Title.Parent = TopBar
+local Title = Instance.new("TextLabel", TopBar)
 Title.BackgroundTransparency = 1
 Title.Position = UDim2.new(0, 14, 0, 0)
 Title.Size = UDim2.new(0.7, 0, 1, 0)
@@ -75,8 +66,7 @@ Title.TextColor3 = Color3.fromRGB(240, 244, 255)
 Title.TextSize = 13
 Title.TextXAlignment = Enum.TextXAlignment.Left
 
-local CloseBtn = Instance.new("TextButton")
-CloseBtn.Parent = TopBar
+local CloseBtn = Instance.new("TextButton", TopBar)
 CloseBtn.BackgroundColor3 = Color3.fromRGB(200, 60, 70)
 CloseBtn.Position = UDim2.new(1, -30, 0.5, -11)
 CloseBtn.Size = UDim2.new(0, 22, 0, 22)
@@ -85,16 +75,12 @@ CloseBtn.Text = "X"
 CloseBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
 CloseBtn.TextSize = 11
 Instance.new("UICorner", CloseBtn).CornerRadius = UDim.new(0, 6)
-
-CloseBtn.MouseButton1Click:Connect(function()
-    MenuFrame.Visible = false
-end)
+CloseBtn.MouseButton1Click:Connect(function() MenuFrame.Visible = false end)
 
 -- ==========================================
--- 3. SIDEBAR TAB (COCOK UNTUK LAYOUT 16:9)
+-- 3. SIDEBAR & HALAMAN TAB
 -- ==========================================
-local SideBar = Instance.new("Frame")
-SideBar.Parent = MenuFrame
+local SideBar = Instance.new("Frame", MenuFrame)
 SideBar.BackgroundColor3 = Color3.fromRGB(22, 24, 32)
 SideBar.Position = UDim2.new(0, 10, 0, 44)
 SideBar.Size = UDim2.new(0, 120, 1, -54)
@@ -103,16 +89,13 @@ Instance.new("UICorner", SideBar).CornerRadius = UDim.new(0, 8)
 local SideLayout = Instance.new("UIListLayout", SideBar)
 SideLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 SideLayout.Padding = UDim.new(0, 6)
-
-local SidePad = Instance.new("UIPadding", SideBar)
-SidePad.PaddingTop = UDim.new(0, 8)
+Instance.new("UIPadding", SideBar).PaddingTop = UDim.new(0, 8)
 
 local PagesFolder = Instance.new("Folder", MenuFrame)
 local tabs, pages = {}, {}
 
 local function createTab(tabName)
-    local tabBtn = Instance.new("TextButton")
-    tabBtn.Parent = SideBar
+    local tabBtn = Instance.new("TextButton", SideBar)
     tabBtn.BackgroundColor3 = Color3.fromRGB(32, 36, 48)
     tabBtn.Size = UDim2.new(0.88, 0, 0, 32)
     tabBtn.Font = Enum.Font.GothamSemibold
@@ -121,9 +104,8 @@ local function createTab(tabName)
     tabBtn.TextSize = 12
     Instance.new("UICorner", tabBtn).CornerRadius = UDim.new(0, 6)
 
-    local page = Instance.new("ScrollingFrame")
+    local page = Instance.new("ScrollingFrame", PagesFolder)
     page.Name = tabName .. "Page"
-    page.Parent = PagesFolder
     page.BackgroundTransparency = 1
     page.Position = UDim2.new(0, 138, 0, 44)
     page.Size = UDim2.new(1, -148, 1, -54)
@@ -148,7 +130,6 @@ local function createTab(tabName)
             b.TextColor3 = (name == tabName) and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(170, 180, 200)
         end
     end)
-
     return page
 end
 
@@ -169,8 +150,7 @@ local function addToggle(parent, titleText, callback)
     card.BackgroundColor3 = Color3.fromRGB(26, 29, 38)
     card.Size = UDim2.new(0.97, 0, 0, 36)
     Instance.new("UICorner", card).CornerRadius = UDim.new(0, 8)
-    local stroke = Instance.new("UIStroke", card)
-    stroke.Color = Color3.fromRGB(40, 45, 60)
+    Instance.new("UIStroke", card).Color = Color3.fromRGB(40, 45, 60)
 
     local label = Instance.new("TextLabel", card)
     label.BackgroundTransparency = 1
@@ -206,8 +186,7 @@ local function addStepper(parent, labelPrefix, defaultVal, step, minVal, maxVal,
     card.BackgroundColor3 = Color3.fromRGB(26, 29, 38)
     card.Size = UDim2.new(0.97, 0, 0, 36)
     Instance.new("UICorner", card).CornerRadius = UDim.new(0, 8)
-    local stroke = Instance.new("UIStroke", card)
-    stroke.Color = Color3.fromRGB(40, 45, 60)
+    Instance.new("UIStroke", card).Color = Color3.fromRGB(40, 45, 60)
 
     local val = defaultVal
     local lbl = Instance.new("TextLabel", card)
@@ -262,7 +241,7 @@ local function addButton(parent, text, color, callback)
     btn.TextColor3 = Color3.fromRGB(255, 255, 255)
     btn.TextSize = 12
     Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 8)
-        btn.MouseButton1Click:Connect(callback)
+    btn.MouseButton1Click:Connect(callback)
     return btn
 end
 
@@ -271,14 +250,13 @@ end
 -- ==========================================
 local flySpeed = 60
 local walkSpeed = 50
-local speedEnabled = false
 
 local noclipConn = nil
 addToggle(MovePage, "Tembus Dinding (Noclip)", function(state)
     if state then
         noclipConn = RunService.Stepped:Connect(function()
             local char = LocalPlayer.Character
-            if char then
+                                if char then
                 for _, part in ipairs(char:GetDescendants()) do
                     if part:IsA("BasePart") and part.CanCollide then
                         part.CanCollide = false
@@ -338,9 +316,7 @@ addToggle(MovePage, "Terbang (Fly)", function(state)
     end
 end)
 
-addStepper(MovePage, "Kecepatan Terbang", flySpeed, 15, 15, 300, function(newVal)
-    flySpeed = newVal
-end)
+addStepper(MovePage, "Kecepatan Terbang", flySpeed, 15, 15, 300, function(v) flySpeed = v end)
 
 local infJumpConn = nil
 addToggle(MovePage, "Infinite Jump", function(state)
@@ -356,7 +332,6 @@ end)
 
 local speedConn = nil
 addToggle(MovePage, "Aktifkan Lari Cepat", function(state)
-    speedEnabled = state
     if state then
         speedConn = RunService.Heartbeat:Connect(function()
             local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
@@ -369,32 +344,22 @@ addToggle(MovePage, "Aktifkan Lari Cepat", function(state)
     end
 end)
 
-addStepper(MovePage, "Kecepatan Lari", walkSpeed, 10, 16, 250, function(newVal)
-    walkSpeed = newVal
-end)
+addStepper(MovePage, "Kecepatan Lari", walkSpeed, 10, 16, 250, function(v) walkSpeed = v end)
 
 -- ==========================================
--- TAB 2: TELEPORT (NAMA / RANDOM & MOBIL)
+-- TAB 2: TELEPORT, MOBIL & BAWA PLAYER PAKAI MOBIL
 -- ==========================================
 local PlayerInput = Instance.new("TextBox", TeleportPage)
 PlayerInput.BackgroundColor3 = Color3.fromRGB(26, 29, 38)
 PlayerInput.Size = UDim2.new(0.97, 0, 0, 34)
 PlayerInput.Font = Enum.Font.Gotham
-PlayerInput.PlaceholderText = "Ketik nama player, atau ketik 'Random'..."
+PlayerInput.PlaceholderText = "Ketik nama player, atau kosongkan/'Random'..."
 PlayerInput.Text = ""
 PlayerInput.TextColor3 = Color3.fromRGB(255, 255, 255)
 PlayerInput.TextSize = 12
 Instance.new("UICorner", PlayerInput).CornerRadius = UDim.new(0, 8)
 
-local function teleportToPlayer(targetPlr)
-    local targetHRP = targetPlr and targetPlr.Character and targetPlr.Character:FindFirstChild("HumanoidRootPart")
-    local myHRP = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
-    if targetHRP and myHRP then
-        myHRP.CFrame = targetHRP.CFrame * CFrame.new(0, 2, 3)
-    end
-end
-
-addButton(TeleportPage, "Teleport ke Player (Sesuai Input)", Color3.fromRGB(55, 115, 230), function()
+local function resolveTargetPlayer()
     local input = PlayerInput.Text:lower()
     if input == "" or input == "random" then
         local others = {}
@@ -403,17 +368,23 @@ addButton(TeleportPage, "Teleport ke Player (Sesuai Input)", Color3.fromRGB(55, 
                 table.insert(others, p)
             end
         end
-        if #others > 0 then
-            teleportToPlayer(others[math.random(1, #others)])
-        end
-        return
+        return #others > 0 and others[math.random(1, #others)] or nil
     end
 
     for _, plr in ipairs(Players:GetPlayers()) do
         if plr ~= LocalPlayer and (plr.Name:lower():find(input) or plr.DisplayName:lower():find(input)) then
-            teleportToPlayer(plr)
-            break
+            return plr
         end
+    end
+    return nil
+end
+
+addButton(TeleportPage, "Teleport ke Player (Sesuai Input)", Color3.fromRGB(55, 115, 230), function()
+    local target = resolveTargetPlayer()
+    local targetHRP = target and target.Character and target.Character:FindFirstChild("HumanoidRootPart")
+    local myHRP = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+    if targetHRP and myHRP then
+        myHRP.CFrame = targetHRP.CFrame * CFrame.new(0, 2, 3)
     end
 end)
 
@@ -425,7 +396,9 @@ addButton(TeleportPage, "Teleport ke Player Random", Color3.fromRGB(45, 165, 120
         end
     end
     if #others > 0 then
-        teleportToPlayer(others[math.random(1, #others)])
+        local targetHRP = others[math.random(1, #others)].Character.HumanoidRootPart
+        local myHRP = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+        if myHRP then myHRP.CFrame = targetHRP.CFrame * CFrame.new(0, 2, 3) end
     end
 end)
 
@@ -451,8 +424,56 @@ addButton(TeleportPage, "Teleport Mobil Terdekat ke Sini", Color3.fromRGB(215, 1
     end
 end)
 
+addButton(TeleportPage, "Bawa Player ke Sini (Pakai Mobil)", Color3.fromRGB(165, 65, 195), function()
+    local targetPlr = resolveTargetPlayer()
+    local myChar = LocalPlayer.Character
+    local myHRP = myChar and myChar:FindFirstChild("HumanoidRootPart")
+    local myHum = myChar and myChar:FindFirstChildOfClass("Humanoid")
+    local targetHRP = targetPlr and targetPlr.Character and targetPlr.Character:FindFirstChild("HumanoidRootPart")
+
+    if not (myHRP and myHum and targetHRP) then return end
+
+    local originCFrame = myHRP.CFrame
+    local selectedCar, driverSeat, passengerSeat = nil, nil, nil
+
+    for _, obj in ipairs(Workspace:GetDescendants()) do
+        if obj:IsA("VehicleSeat") and not obj.Occupant then
+            local model = obj:FindFirstAncestorOfClass("Model")
+            if model then
+                for _, s in ipairs(model:GetDescendants()) do
+                    if s:IsA("Seat") and not s:IsA("VehicleSeat") and not s.Occupant then
+                        selectedCar = model
+                        driverSeat = obj
+                        passengerSeat = s
+                        break
+                    end
+                end
+            end
+            if selectedCar then break end
+        end
+    end
+
+    if not (selectedCar and driverSeat and passengerSeat) then return end
+
+    myHRP.CFrame = driverSeat.CFrame + Vector3.new(0, 2, 0)
+    task.wait(0.2)
+    driverSeat:Sit(myHum)
+    task.wait(0.3)
+
+    local startTime = tick()
+    while tick() - startTime < 2.5 do
+        if passengerSeat.Occupant or not targetHRP or not targetHRP.Parent then break end
+        local offset = selectedCar:GetPivot():ToObjectSpace(passengerSeat.CFrame)
+        selectedCar:PivotTo(targetHRP.CFrame * offset:Inverse())
+        task.wait(0.05)
+    end
+
+    task.wait(0.2)
+    selectedCar:PivotTo(originCFrame * CFrame.new(0, 3, 0))
+end)
+
 -- ==========================================
--- TAB 3: BRING ITEM (JANGKAUAN PENUH SELURUH GAME)
+-- TAB 3: BRING ITEM SPESIFIK (FULL RANGE)
 -- ==========================================
 local ItemSearchBox = Instance.new("TextBox", ItemPage)
 ItemSearchBox.BackgroundColor3 = Color3.fromRGB(26, 29, 38)
@@ -470,8 +491,7 @@ local function bringSpecificItem(targetObj)
 
     if targetObj:IsA("Tool") then
         if not targetObj:IsDescendantOf(Workspace) then
-            local clone = targetObj:Clone()
-            clone.Parent = LocalPlayer:WaitForChild("Backpack")
+            targetObj:Clone().Parent = LocalPlayer:WaitForChild("Backpack")
             return
         end
         local handle = targetObj:FindFirstChild("Handle") or targetObj:FindFirstChildWhichIsA("BasePart")
@@ -482,23 +502,14 @@ local function bringSpecificItem(targetObj)
                 firetouchinterest(myHRP, handle, 1)
             end
         end
-    elseif targetObj:IsA("ProximityPrompt") then
+            elseif targetObj:IsA("ProximityPrompt") or targetObj:IsA("ClickDetector") then
         local parentPart = targetObj.Parent:IsA("BasePart") and targetObj.Parent or targetObj.Parent:FindFirstChildWhichIsA("BasePart")
         if parentPart then
             local oldCFrame = myHRP.CFrame
             myHRP.CFrame = parentPart.CFrame * CFrame.new(0, 2, 0)
             task.wait(0.12)
-            if fireproximityprompt then fireproximityprompt(targetObj) end
-            task.wait(0.12)
-            myHRP.CFrame = oldCFrame
-        end
-    elseif targetObj:IsA("ClickDetector") then
-        local parentPart = targetObj.Parent:IsA("BasePart") and targetObj.Parent or targetObj.Parent:FindFirstChildWhichIsA("BasePart")
-        if parentPart then
-            local oldCFrame = myHRP.CFrame
-            myHRP.CFrame = parentPart.CFrame * CFrame.new(0, 2, 0)
-            task.wait(0.12)
-            if fireclickdetector then fireclickdetector(targetObj) end
+            if targetObj:IsA("ProximityPrompt") and fireproximityprompt then fireproximityprompt(targetObj) end
+            if targetObj:IsA("ClickDetector") and fireclickdetector then fireclickdetector(targetObj) end
             task.wait(0.12)
             myHRP.CFrame = oldCFrame
         end
@@ -517,14 +528,13 @@ ItemListLayout.Padding = UDim.new(0, 5)
 
 local function refreshItemList()
     for _, child in ipairs(ItemListHolder:GetChildren()) do
-                if child:IsA("TextButton") then child:Destroy() end
+        if child:IsA("TextButton") then child:Destroy() end
     end
 
     local filterText = ItemSearchBox.Text:lower()
     local foundItems = {}
-    local containers = {Workspace, ReplicatedStorage}
 
-    for _, root in ipairs(containers) do
+    for _, root in ipairs({Workspace, ReplicatedStorage}) do
         for _, obj in ipairs(root:GetDescendants()) do
             if obj:IsA("Tool") and not Players:GetPlayerFromCharacter(obj.Parent) then
                 if filterText == "" or obj.Name:lower():find(filterText) then
@@ -536,9 +546,8 @@ local function refreshItemList()
                     table.insert(foundItems, {name = rawName .. " [Prompt]", instance = obj})
                 end
             elseif obj:IsA("ClickDetector") and root == Workspace then
-                local rawName = obj.Parent.Name
-                if filterText == "" or rawName:lower():find(filterText) then
-                    table.insert(foundItems, {name = rawName .. " [Click]", instance = obj})
+                if filterText == "" or obj.Parent.Name:lower():find(filterText) then
+                    table.insert(foundItems, {name = obj.Parent.Name .. " [Click]", instance = obj})
                 end
             end
         end
@@ -562,23 +571,18 @@ local function refreshItemList()
     end
 end
 
-addButton(ItemPage, "Scan Seluruh Map & Storage (Full Range)", Color3.fromRGB(120, 70, 210), refreshItemList)
+addButton(ItemPage, "Scan Seluruh Map & Storage", Color3.fromRGB(120, 70, 210), refreshItemList)
 ItemSearchBox:GetPropertyChangedSignal("Text"):Connect(refreshItemList)
 
 -- ==========================================
--- TAB 4: PILIH TIM OTOMATIS (PRISON / ROLEPLAY)
+-- TAB 4: PILIH TIM OTOMATIS (KECUALI GUARD)
 -- ==========================================
 local function switchTeamRoutine(targetTeamName)
-    local targetTeam = nil
     for _, t in ipairs(Teams:GetTeams()) do
         if t.Name:lower():find(targetTeamName:lower()) then
-            targetTeam = t
+            LocalPlayer.Team = t
             break
         end
-    end
-
-    if targetTeam then
-        LocalPlayer.Team = targetTeam
     end
 
     local char = LocalPlayer.Character
@@ -594,27 +598,16 @@ local function switchTeamRoutine(targetTeamName)
                     break
                 end
             end
-
-            if crimPad then
-                hrp.CFrame = crimPad.CFrame + Vector3.new(0, 4, 0)
-                task.wait(0.8)
-            else
-                hrp.CFrame = hrp.CFrame + Vector3.new(1500, 50, 1500)
-                task.wait(0.8)
-            end
+            hrp.CFrame = crimPad and (crimPad.CFrame + Vector3.new(0, 4, 0)) or (hrp.CFrame + Vector3.new(1500, 50, 1500))
+            task.wait(0.8)
             hum.Health = 0
-
         elseif targetTeamName:lower():find("inmate") then
-            local cellPad = nil
             for _, obj in ipairs(Workspace:GetDescendants()) do
                 if obj:IsA("SpawnLocation") and (obj.Name:lower():find("inmate") or obj.Name:lower():find("prison")) then
-                    cellPad = obj
+                    hrp.CFrame = obj.CFrame + Vector3.new(0, 4, 0)
+                    task.wait(0.5)
                     break
                 end
-            end
-            if cellPad then
-                hrp.CFrame = cellPad.CFrame + Vector3.new(0, 4, 0)
-                task.wait(0.5)
             end
             hum.Health = 0
         end
@@ -629,26 +622,20 @@ local function buildTeamButtons()
     local availableTeams = Teams:GetTeams()
     if #availableTeams > 0 then
         for _, t in ipairs(availableTeams) do
-            local lowerName = t.Name:lower()
-            if not lowerName:find("guard") then
+            if not t.Name:lower():find("guard") then
                 addButton(TeamPage, "Pilih Tim: " .. t.Name, t.TeamColor.Color, function()
                     switchTeamRoutine(t.Name)
                 end)
             end
         end
     else
-        addButton(TeamPage, "Jadi Criminals (Auto Keluar & Respawn)", Color3.fromRGB(200, 60, 60), function()
-            switchTeamRoutine("Criminal")
-        end)
-        addButton(TeamPage, "Jadi Inmates (Auto Respawn)", Color3.fromRGB(220, 125, 40), function()
-            switchTeamRoutine("Inmate")
-        end)
+        addButton(TeamPage, "Jadi Criminals (Auto Keluar & Respawn)", Color3.fromRGB(200, 60, 60), function() switchTeamRoutine("Criminal") end)
+        addButton(TeamPage, "Jadi Inmates (Auto Respawn)", Color3.fromRGB(220, 125, 40), function() switchTeamRoutine("Inmate") end)
     end
 end
 
 buildTeamButtons()
 
--- Buka/Tutup Menu Utama
 IconButton.MouseButton1Click:Connect(function()
     MenuFrame.Visible = not MenuFrame.Visible
     if MenuFrame.Visible then
